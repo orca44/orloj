@@ -14,7 +14,7 @@ A menu bar clock modelled on the Prague Astronomical Clock (1410). It shows the 
   - Scroll vertically to move through days and watch the seasons change the ring. Scroll horizontally to move through hours.
   - Arrow keys: ←/→ move one hour (hold ⌥ for 10 minutes), ↑/↓ move one day.
   - Return, `T`, or a tap on the centre of the dial goes back to now. Esc closes the panel.
-- **Weather:** current conditions, temperature, and the day's high and low appear next to your location. When you time travel within the next week, it shows the forecast for that hour.
+- **Weather:** current conditions, temperature, and the day's high and low appear next to your location. If you time travel to any point in the next week, it shows the forecast for that hour.
 - **Almanac:** sunrise, sunset, day length (and how it changed since yesterday), and the moon's phase, in one strip.
 - **Calendar:** full and new moons are marked. Click the month name to pick a month; each month shows a bar for how long its days are, and hovering over a month shows the exact daylight hours on the 15th. Click the year to pick a year. Picking a date travels there.
 - **Settings:** click the gear in the panel (or right-click the menu bar item → Settings…). A sheet slides up with a live preview of your menu bar clock, chips for weekday, date, seconds and 24-hour time, and switches for weather, the calendar, precise location and launch at login. Hiding the calendar shrinks the panel. Esc or Done closes it.
@@ -29,13 +29,29 @@ A menu bar clock modelled on the Prague Astronomical Clock (1410). It shows the 
 
 Requires macOS 14 or later and the Swift toolchain (Xcode or the Command Line Tools).
 
-## Location
+`build.sh` makes a local development build: it is signed ad hoc and isn't sandboxed, so it can't be shared or uploaded to the App Store as it is.
 
-Orloj works out your location from your time zone's reference city (from `/usr/share/zoneinfo/zone.tab`), so it doesn't need location permission. For exact sunrise and sunset times, turn on **Use Precise Location**.
+## Privacy
 
-## Weather
+Orloj has no accounts, analytics, ads or tracking. It stores your settings only on your Mac. Two features use the network, and you can turn both off.
 
-Weather comes from [Open-Meteo](https://open-meteo.com), which is free and needs no account or API key. Orloj sends only your coordinates, rounded to about 1 km, and refreshes every 20 minutes or so while it's running. Units follow your region (°F in the US, °C elsewhere). To turn weather off, use **Show Weather** in either menu.
+| Feature | What leaves your Mac | Sent to | How to turn it off |
+| --- | --- | --- | --- |
+| Weather | Coordinates rounded to 2 decimal places (about 1 km), your temperature unit, and your IP address, which any web request reveals | [Open-Meteo](https://open-meteo.com/en/terms). It keeps server logs, which may include coordinates, for up to 90 days and doesn't share them. | **Show Weather** |
+| Precise Location (off by default) | Your location, to look up the name of the nearest town | Apple, through Core Location's reverse geocoder | **Use Precise Location** |
+
+**Location.** By default, Orloj never asks for your location. Instead it uses the reference city for your time zone, from the system's `/usr/share/zoneinfo/zone.tab`. Sunrise and sunset are then roughly right, and Open-Meteo only learns which time zone you're in.
+
+If you turn on **Use Precise Location**, macOS asks for permission once. Orloj requests location at roughly 1 km accuracy and saves the latest coordinates in its preferences, so it can start up without asking again.
+
+**Weather.** Weather refreshes about every 20 minutes while Orloj is running. Units follow your region: °F in the US, °C elsewhere.
+
+## Credits
+
+- **Weather data:** [Open-Meteo.com](https://open-meteo.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Sun position:** NOAA solar calculator equations.
+- **Moon position and phase:** Jean Meeus, *Astronomical Algorithms*.
+- **Time-zone locations:** the IANA time zone database, which ships with macOS.
 
 ## Moving Orloj to the right of the menu bar
 
