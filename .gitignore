@@ -1,0 +1,18 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# App bundle produced by build.sh
+build/
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcworkspace/
+
+# Editors (the VS Code Swift extension regenerates launch.json)
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
