@@ -50,36 +50,36 @@ struct PanelContent: View {
         let alt = Astro.sunAltitude(shown, lat: model.location.lat, lon: model.location.lon)
         let sky = Sky.color(alt)
 
-        VStack(spacing: 0) {
-            header(shown: shown)
-                .padding(.leading, 20).padding(.trailing, 12).padding(.top, 16)
-            LiveDial(model: model, use24h: use24h)
-                .padding(.top, 8)
-            statusLine(shown: shown, alt: alt, sky: sky)
-                .padding(.top, 8)
-            almanac(shown: shown)
-                .padding(.horizontal, 14).padding(.top, 12)
-            if showCalendar {
-                CalendarView(model: model, shown: shown, now: now)
-                    .padding(.horizontal, 14).padding(.top, 16)
-            }
-            if showWeather {
-                attribution.padding(.top, 10).padding(.bottom, 8)
-            } else {
+        // A ZStack rather than an overlay, so an open settings sheet counts towards the panel's
+        // measured size: the panel grows when the sheet is taller than the clock beneath it.
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                header(shown: shown)
+                    .padding(.leading, 20).padding(.trailing, 12).padding(.top, 16)
+                LiveDial(model: model, use24h: use24h)
+                    .padding(.top, 8)
+                statusLine(shown: shown, alt: alt, sky: sky)
+                    .padding(.top, 8)
+                almanac(shown: shown)
+                    .padding(.horizontal, 14).padding(.top, 12)
+                if showCalendar {
+                    CalendarView(model: model, shown: shown, now: now)
+                        .padding(.horizontal, 14).padding(.top, 16)
+                }
                 Color.clear.frame(height: 14)
             }
-        }
-        .blur(radius: model.settingsOpen ? 16 : 0)
-        .opacity(model.settingsOpen ? 0.3 : 1)
-        .allowsHitTesting(!model.settingsOpen)
-        .frame(width: Self.width)
-        .background(PanelBackground(sky: sky, darkness: Sky.darkness(alt), live: model.panelVisible && !model.settingsOpen))
-        .overlay {
+            .blur(radius: model.settingsOpen ? 16 : 0)
+            .opacity(model.settingsOpen ? 0.3 : 1)
+            .allowsHitTesting(!model.settingsOpen)
+
             if model.settingsOpen {
                 SettingsSheet(model: model, now: now)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(1)
             }
         }
+        .frame(width: Self.width)
+        .background(PanelBackground(sky: sky, darkness: Sky.darkness(alt), live: model.panelVisible && !model.settingsOpen))
         .animation(.spring(duration: 0.38, bounce: 0.12), value: model.settingsOpen)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.11), lineWidth: 1))
@@ -123,17 +123,6 @@ struct PanelContent: View {
         }
         .frame(height: 40)
         .animation(.easeOut(duration: 0.25), value: w?.live)
-    }
-
-    /// Open-Meteo's data is CC BY 4.0, and they ask for a link wherever it is shown.
-    private var attribution: some View {
-        HoverButton(radius: 6, action: { NSWorkspace.shared.open(WeatherClient.attributionURL) }) {
-            Text(WeatherClient.attribution)
-                .font(.system(size: 9.5))
-                .foregroundStyle(Ink.tertiary)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-        }
-        .help(WeatherClient.attributionURL.absoluteString)
     }
 
     private var settingsButton: some View {

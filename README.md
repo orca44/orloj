@@ -10,7 +10,7 @@ A macOS menu bar clock modelled on the [Prague Astronomical Clock](https://en.wi
   <img src="docs/screenshots/golden-hour.png" width="24%" alt="The Orloj panel in Dakar shortly before sunset, with the sun low on the right of the sky ring and clear weather">
   <img src="docs/screenshots/night.png" width="24%" alt="The Orloj panel in Prague at night, with stars, a nearly full moon and the sun below the horizon">
   <img src="docs/screenshots/months.png" width="24%" alt="The calendar's month view, with daylight bars under each month and a tooltip showing 16h 21m of daylight on June 15">
-  <img src="docs/screenshots/settings.png" width="24%" alt="The settings sheet with a live menu bar preview, display chips and switches for weather, calendar, precise location and launch at login">
+  <img src="docs/screenshots/settings.png" width="24%" alt="The settings sheet with a live menu bar preview, display chips, switches for weather, calendar, precise location and launch at login, and an About card">
 </p>
 
 ## Features
@@ -25,7 +25,7 @@ A macOS menu bar clock modelled on the [Prague Astronomical Clock](https://en.wi
 - **Weather:** current conditions, temperature, and the day's high and low appear next to your location. If you time travel to any point in the next week, it shows the forecast for that hour.
 - **Almanac:** sunrise, sunset, day length (and how it changed since yesterday), and the moon's phase, in one strip.
 - **Calendar:** full and new moons are marked. Click the month name to pick a month: each month shows a bar for how long its days are, and hovering over one shows the daylight on the 15th. Click again to pick a year. Picking a date travels there.
-- **Settings:** click the gear in the panel, or right-click the menu bar item and choose **Settings…**. A live preview shows your menu bar clock as you choose the weekday, date, seconds and 24-hour time. Switches turn weather, the calendar, precise location and launch at login on or off. Hiding the calendar shrinks the panel.
+- **Settings:** click the gear in the panel, or right-click the menu bar item and choose **Settings…**. A live preview shows your menu bar clock as you choose the weekday, date, seconds and 24-hour time. Switches turn weather, the calendar, precise location and launch at login on or off. Hiding the calendar shrinks the panel. **About** shows the version, links to this repository and its licence, and the credit for the weather data.
 - **Quick menu:** right-click the menu bar item for the same options.
 
 ### Time travel
@@ -108,7 +108,7 @@ Other options: `--at YYYY-MM-DDTHH:MM`, `--lat`, `--lon` and `--name` for a cust
 
 ## Credits
 
-- **Weather data:** [Open-Meteo.com](https://open-meteo.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This includes the weather shown in the screenshots.
+- **Weather data:** [Open-Meteo.com](https://open-meteo.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app credits it under **Settings → About**. This includes the weather shown in the screenshots.
 - **Sun position:** the equations behind NOAA's solar calculator.
 - **Moon position and phase:** after Jean Meeus, *Astronomical Algorithms*.
 - **Time-zone locations:** the IANA time zone database, which ships with macOS.

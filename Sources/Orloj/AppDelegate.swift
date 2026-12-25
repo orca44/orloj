@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import ServiceManagement
+import Combine
 
 final class OrlojPanel: NSPanel {
     init() {
@@ -29,19 +30,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitors: [Any] = []
     private var scrollY: CGFloat = 0
     private var scrollX: CGFloat = 0
-    private var sections = (calendar: true, weather: true)   // what the panel was last measured with
-    private var sizeObservations: [NSKeyValueObservation] = []
+    private var sections = (calendar: true, settings: false)   // what the panel was last measured with
+    private var calendarObservation: NSKeyValueObservation?
+    private var settingsObservation: AnyCancellable?
     private let model = ClockModel.shared
 
     func applicationDidFinishLaunching(_ note: Notification) {
         Prefs.register()
-        sections = Self.panelSections
+        sections = panelSections
         // KVO also catches changes made from outside the app (e.g. `defaults write`).
-        let resize: @Sendable (UserDefaults, NSKeyValueObservedChange<Bool>) -> Void = { _, _ in
+        calendarObservation = UserDefaults.standard.observe(\.showCalendar) { _, _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.updatePanelSize() } }
         }
-        sizeObservations = [UserDefaults.standard.observe(\.showCalendar, changeHandler: resize),
-                            UserDefaults.standard.observe(\.showWeather, changeHandler: resize)]
+        // @Published fires before the value changes; hop to the next turn of the main queue to measure the new state.
+        settingsObservation = model.$settingsOpen.removeDuplicates().receive(on: DispatchQueue.main).sink { _ in
+            MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.updatePanelSize() }
+        }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "OrlojClock"
         if let b = statusItem.button {
@@ -230,15 +234,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
-    /// The sections whose visibility changes the panel's height.
-    private static var panelSections: (calendar: Bool, weather: Bool) {
-        (UserDefaults.standard.bool(forKey: Prefs.calendar), UserDefaults.standard.bool(forKey: Prefs.weather))
+    /// What changes the panel's height: the calendar, and the settings sheet when it's taller than the clock.
+    private var panelSections: (calendar: Bool, settings: Bool) {
+        (UserDefaults.standard.bool(forKey: Prefs.calendar), model.settingsOpen)
     }
 
     /// The panel has a fixed size (see makePanel); re-measure it when a section is shown or hidden,
     /// keeping its top edge pinned under the menu bar.
     private func updatePanelSize() {
-        let now = Self.panelSections
+        let now = panelSections
         guard now != sections else { return }
         sections = now
         guard let p = panel else { return }
@@ -370,7 +374,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension UserDefaults {
-    /// Key-value observable mirrors of the prefs that change the panel's height.
+    /// Key-value observable mirror of `Prefs.calendar`.
     @objc dynamic var showCalendar: Bool { bool(forKey: Prefs.calendar) }
-    @objc dynamic var showWeather: Bool { bool(forKey: Prefs.weather) }
 }

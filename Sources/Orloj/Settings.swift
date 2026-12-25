@@ -73,6 +73,10 @@ struct SettingsSheet: View {
                 .grouped()
             }
 
+            section("About") {
+                AboutCard(model: model, now: now).grouped()
+            }
+
             Spacer(minLength: 0)
 
             HStack {
@@ -86,9 +90,6 @@ struct SettingsSheet: View {
                 }
                 .padding(.leading, -8)
                 Spacer()
-                Text("Orloj \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Ink.tertiary)
             }
         }
         .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 12)
@@ -151,6 +152,109 @@ private extension View {
         VStack(spacing: 0) { self }
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.045)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.07), lineWidth: 1))
+    }
+}
+
+/// Version, licence and links, plus the credit for the weather data (CC BY 4.0).
+struct AboutCard: View {
+    @ObservedObject var model: ClockModel
+    let now: Date
+
+    static let repoURL = URL(string: "https://github.com/orca44/orloj")!
+    static let licenseURL = URL(string: "https://github.com/orca44/orloj/blob/main/LICENSE")!
+
+    var body: some View {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                icon.frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Orloj \(version)")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(Ink.primary)
+                    Text("MIT License · © 2026 orca44")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Ink.secondary)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 5) {
+                    LinkPill(title: "GitHub", url: Self.repoURL)
+                    LinkPill(title: "License", url: Self.licenseURL)
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 10)
+
+            Rectangle().fill(Ink.hairline).frame(height: 1).padding(.leading, 52)
+
+            // Open-Meteo's data is CC BY 4.0: credit, a link to them and a link to the licence.
+            HStack(spacing: 0) {
+                Image(systemName: "cloud.sun.fill")
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 11))
+                    .frame(width: 30)
+                    .padding(.trailing, 10)
+                Text("Weather data by ").foregroundStyle(Ink.tertiary)
+                TextLink(title: "Open-Meteo.com", url: WeatherClient.attributionURL)
+                Spacer(minLength: 6)
+                TextLink(title: "CC BY 4.0", url: WeatherClient.licenseURL)
+            }
+            .font(.system(size: 10.5))
+            .lineLimit(1)
+            .padding(.horizontal, 12).frame(height: 30)
+        }
+    }
+
+    /// The app icon when running as an app; the live menu bar orb otherwise (e.g. in snapshots).
+    @ViewBuilder private var icon: some View {
+        if let app = NSImage(named: "AppIcon") {
+            Image(nsImage: app).resizable().interpolation(.high)
+        } else {
+            let day = model.day(for: now)
+            let alt = Astro.sunAltitude(now, lat: model.location.lat, lon: model.location.lon)
+            Image(nsImage: StatusOrb.image(day: day, minute: model.minuteOfDay(now), sunAlt: alt, dark: true, size: 30))
+        }
+    }
+}
+
+/// Inline link text: brightens and underlines on hover.
+struct TextLink: View {
+    let title: String
+    let url: URL
+    @State private var hover = false
+
+    var body: some View {
+        Button { NSWorkspace.shared.open(url) } label: {
+            Text(title)
+                .underline(hover)
+                .foregroundStyle(hover ? Ink.primary : Ink.secondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(url.absoluteString)
+    }
+}
+
+/// A small capsule that opens `url` in the default browser.
+struct LinkPill: View {
+    let title: String
+    let url: URL
+    @State private var hover = false
+
+    var body: some View {
+        Button { NSWorkspace.shared.open(url) } label: {
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Theme.amber.lifted(0.3).color)
+                .frame(width: 54, height: 20)
+                .background(Capsule().fill(Theme.amber.color.opacity(hover ? 0.2 : 0.1)))
+                .overlay(Capsule().strokeBorder(Theme.amber.color.opacity(0.4), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(url.absoluteString)
     }
 }
 

@@ -46,8 +46,8 @@ extension WeatherReport {
 }
 
 enum WeatherClient {
-    static let attribution = "Weather data by Open-Meteo.com"
     static let attributionURL = URL(string: "https://open-meteo.com/")!
+    static let licenseURL = URL(string: "https://creativecommons.org/licenses/by/4.0/")!
 
     /// Ephemeral: nothing (including the coordinates in the URL) is cached to disk.
     private static let session = URLSession(configuration: .ephemeral)
