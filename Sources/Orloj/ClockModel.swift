@@ -18,6 +18,9 @@ final class ClockModel: ObservableObject {
     private var target: TimeInterval = 0
     private var tween: (from: TimeInterval, to: TimeInterval, start: Date, duration: Double)?
     private var weatherTask: Task<Void, Never>?
+    /// After a failed fetch, wait before trying again: 1, 2, 4 … up to 30 minutes.
+    private var weatherFailures = 0
+    private var weatherRetryAt: Date?
     private var dayCache: [Date: DayInfo] = [:]
     private var yearCache: [Date: YearCurve] = [:]
 
@@ -124,12 +127,21 @@ final class ClockModel: ObservableObject {
         if let w = weather, w.lat == location.lat, w.lon == location.lon, !force,
            Date().timeIntervalSince(w.fetched) < 20 * 60 { return }
         if weatherTask != nil && !force { return }
+        if !force, let retry = weatherRetryAt, Date() < retry { return }
         weatherTask?.cancel()
         let loc = location
         weatherTask = Task { [weak self] in
             let report = try? await WeatherClient.fetch(lat: loc.lat, lon: loc.lon)
             guard let self, !Task.isCancelled else { return }
-            if let report, self.location.lat == loc.lat, self.location.lon == loc.lon { self.weather = report }
+            if let report {
+                self.weatherFailures = 0
+                self.weatherRetryAt = nil
+                if self.location.lat == loc.lat, self.location.lon == loc.lon { self.weather = report }
+            } else {
+                self.weatherFailures += 1
+                let wait = min(30 * 60, 60 * pow(2, Double(min(self.weatherFailures - 1, 5))))
+                self.weatherRetryAt = Date().addingTimeInterval(wait)
+            }
             self.weatherTask = nil
         }
     }

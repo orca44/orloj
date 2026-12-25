@@ -87,7 +87,6 @@ enum DialPainter {
         let amber = Theme.amber.color
         let ringMid = R * 0.775, ringW = R * 0.17
         let ringIn = ringMid - ringW / 2, ringOut = ringMid + ringW / 2
-        let sunA = DialGeo.angle(minute: s.minute)
         let rb = R * 0.465, rt = R * 0.6
 
         // Body of the instrument
@@ -199,7 +198,7 @@ enum DialPainter {
         let ringMid = R * 0.775, ringW = R * 0.17
         let ringIn = ringMid - ringW / 2, ringOut = ringMid + ringW / 2
         let sunA = DialGeo.angle(minute: s.minute)
-        let rb = R * 0.465, rt = R * 0.6
+        let rt = R * 0.6
 
         // Hover ghost
         if let hm = s.hoverMinute {

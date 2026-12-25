@@ -2,17 +2,40 @@
 .build/
 .swiftpm/
 
-# App bundle produced by build.sh
+# App bundle and icon produced by build.sh
 build/
 
 # Xcode
 xcuserdata/
 DerivedData/
 *.xcworkspace/
+!*.xcodeproj/project.xcworkspace/
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+
+# Packaged releases (attach these to GitHub Releases instead of committing them)
+*.dmg
+*.pkg
+Orloj*.zip
+
+# Signing and notarization secrets: never commit these
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+AuthKey_*.p8
+*.p8
+.env
+.env.*
 
 # Editors (the VS Code Swift extension regenerates launch.json)
 .vscode/
 .idea/
+*.swp
+*~
 
 # macOS
 .DS_Store
+._*

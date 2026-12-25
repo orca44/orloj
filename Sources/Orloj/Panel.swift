@@ -63,7 +63,11 @@ struct PanelContent: View {
                 CalendarView(model: model, shown: shown, now: now)
                     .padding(.horizontal, 14).padding(.top, 16)
             }
-            Color.clear.frame(height: 14)
+            if showWeather {
+                attribution.padding(.top, 10).padding(.bottom, 8)
+            } else {
+                Color.clear.frame(height: 14)
+            }
         }
         .blur(radius: model.settingsOpen ? 16 : 0)
         .opacity(model.settingsOpen ? 0.3 : 1)
@@ -119,6 +123,17 @@ struct PanelContent: View {
         }
         .frame(height: 40)
         .animation(.easeOut(duration: 0.25), value: w?.live)
+    }
+
+    /// Open-Meteo's data is CC BY 4.0, and they ask for a link wherever it is shown.
+    private var attribution: some View {
+        HoverButton(radius: 6, action: { NSWorkspace.shared.open(WeatherClient.attributionURL) }) {
+            Text(WeatherClient.attribution)
+                .font(.system(size: 9.5))
+                .foregroundStyle(Ink.tertiary)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+        }
+        .help(WeatherClient.attributionURL.absoluteString)
     }
 
     private var settingsButton: some View {

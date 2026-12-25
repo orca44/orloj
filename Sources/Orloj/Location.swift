@@ -62,22 +62,35 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     var onUpdate: (() -> Void)?
 
-    func enable() {
-        UserDefaults.standard.set(true, forKey: Prefs.precise)
+    /// `fromUser` is false when re-enabling at launch: then a revoked permission quietly turns the setting off
+    /// instead of opening System Settings.
+    func enable(fromUser: Bool = true) {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         switch manager.authorizationStatus {
-        case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .denied, .restricted: openPrivacySettings()
-        default: manager.requestLocation()
+        case .denied, .restricted:
+            // Permission was refused earlier: stay on the time zone and show where to change it.
+            UserDefaults.standard.set(false, forKey: Prefs.precise)
+            if fromUser { openPrivacySettings() }
+        case .notDetermined:
+            UserDefaults.standard.set(true, forKey: Prefs.precise)
+            manager.requestWhenInUseAuthorization()
+        default:
+            UserDefaults.standard.set(true, forKey: Prefs.precise)
+            manager.requestLocation()
         }
         onUpdate?()
     }
 
+    /// Turns precise location off and forgets the saved coordinates and place name.
     func disable() {
-        UserDefaults.standard.set(false, forKey: Prefs.precise)
+        let d = UserDefaults.standard
+        d.set(false, forKey: Prefs.precise)
+        for k in ["preciseLat", "preciseLon", "preciseName"] { d.removeObject(forKey: k) }
         onUpdate?()
     }
+
+    private var wanted: Bool { UserDefaults.standard.bool(forKey: Prefs.precise) }
 
     private func openPrivacySettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
@@ -87,21 +100,26 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         MainActor.assumeIsolated {
-            let s = m.authorizationStatus
-            if s != .notDetermined && s != .denied && s != .restricted { m.requestLocation() }
+            switch m.authorizationStatus {
+            case .notDetermined: break
+            case .denied, .restricted: if wanted { disable() }   // the user said no in the system prompt
+            default: if wanted { m.requestLocation() }
+            }
         }
     }
 
     nonisolated func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         MainActor.assumeIsolated {
-            guard let l = locations.last else { return }
+            guard wanted, let l = locations.last else { return }
+            // Stored to 2 decimal places (about 1 km): plenty for sunrise times, and no more than is needed.
             let d = UserDefaults.standard
-            d.set(l.coordinate.latitude, forKey: "preciseLat")
-            d.set(l.coordinate.longitude, forKey: "preciseLon")
+            d.set((l.coordinate.latitude * 100).rounded() / 100, forKey: "preciseLat")
+            d.set((l.coordinate.longitude * 100).rounded() / 100, forKey: "preciseLon")
             onUpdate?()
             CLGeocoder().reverseGeocodeLocation(l) { places, _ in
                 guard let name = places?.first?.locality ?? places?.first?.name else { return }
                 DispatchQueue.main.async {
+                    guard UserDefaults.standard.bool(forKey: Prefs.precise) else { return }
                     UserDefaults.standard.set(name, forKey: "preciseName")
                     MainActor.assumeIsolated { LocationService.shared.onUpdate?() }
                 }

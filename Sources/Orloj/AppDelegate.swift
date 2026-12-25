@@ -29,17 +29,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitors: [Any] = []
     private var scrollY: CGFloat = 0
     private var scrollX: CGFloat = 0
-    private var calendarShown = true
-    private var calendarObservation: NSKeyValueObservation?
+    private var sections = (calendar: true, weather: true)   // what the panel was last measured with
+    private var sizeObservations: [NSKeyValueObservation] = []
     private let model = ClockModel.shared
 
     func applicationDidFinishLaunching(_ note: Notification) {
         Prefs.register()
-        calendarShown = UserDefaults.standard.bool(forKey: Prefs.calendar)
+        sections = Self.panelSections
         // KVO also catches changes made from outside the app (e.g. `defaults write`).
-        calendarObservation = UserDefaults.standard.observe(\.showCalendar) { _, _ in
+        let resize: @Sendable (UserDefaults, NSKeyValueObservedChange<Bool>) -> Void = { _, _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.updatePanelSize() } }
         }
+        sizeObservations = [UserDefaults.standard.observe(\.showCalendar, changeHandler: resize),
+                            UserDefaults.standard.observe(\.showWeather, changeHandler: resize)]
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "OrlojClock"
         if let b = statusItem.button {
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.model.location = LocationStore.current()
             self?.refresh()
         }
-        if UserDefaults.standard.bool(forKey: Prefs.precise) { LocationService.shared.enable() }
+        if UserDefaults.standard.bool(forKey: Prefs.precise) { LocationService.shared.enable(fromUser: false) }
 
         let nc = NotificationCenter.default
         let wc = NSWorkspace.shared.notificationCenter
@@ -228,12 +230,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
+    /// The sections whose visibility changes the panel's height.
+    private static var panelSections: (calendar: Bool, weather: Bool) {
+        (UserDefaults.standard.bool(forKey: Prefs.calendar), UserDefaults.standard.bool(forKey: Prefs.weather))
+    }
+
     /// The panel has a fixed size (see makePanel); re-measure it when a section is shown or hidden,
     /// keeping its top edge pinned under the menu bar.
     private func updatePanelSize() {
-        let cal = UserDefaults.standard.bool(forKey: Prefs.calendar)
-        guard cal != calendarShown else { return }
-        calendarShown = cal
+        let now = Self.panelSections
+        guard now != sections else { return }
+        sections = now
         guard let p = panel else { return }
         let size = NSHostingView(rootView: PanelView(model: model)).fittingSize
         guard size.height > 0, size != panelSize else { return }
@@ -299,15 +306,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }) { monitors.append(m) }
 
         if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
-            MainActor.assumeIsolated { (self?.handleKey(e) ?? false) ? nil : e }
+            let handled = MainActor.assumeIsolated { self?.handleKey(e) ?? false }
+            return handled ? nil : e
         }) { monitors.append(m) }
 
         if let m = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] e in
-            MainActor.assumeIsolated {
-                guard let self, e.window === self.panel else { return e }
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard let self, e.window === self.panel else { return false }
                 self.handleScroll(e)
-                return nil
+                return true
             }
+            return handled ? nil : e
         }) { monitors.append(m) }
     }
 
@@ -361,6 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension UserDefaults {
-    /// Key-value observable mirror of `Prefs.calendar`.
+    /// Key-value observable mirrors of the prefs that change the panel's height.
     @objc dynamic var showCalendar: Bool { bool(forKey: Prefs.calendar) }
+    @objc dynamic var showWeather: Bool { bool(forKey: Prefs.weather) }
 }

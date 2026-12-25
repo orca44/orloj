@@ -29,7 +29,8 @@ struct WeatherReading {
 extension WeatherReport {
     func reading(at date: Date, now: Date, calendar cal: Calendar) -> WeatherReading? {
         let day = days.first { cal.isDate($0.start.addingTimeInterval(6 * 3600), inSameDayAs: date) }
-        if abs(date.timeIntervalSince(now)) < 45 * 60 {
+        // "Current" conditions only count as live while they're fresh; after that, fall back to the hourly forecast.
+        if abs(date.timeIntervalSince(now)) < 45 * 60, now.timeIntervalSince(current.time) < 90 * 60 {
             return WeatherReading(temp: current.temp, code: current.code, isDay: current.isDay,
                                   hi: day?.hi, lo: day?.lo, live: true)
         }
@@ -45,6 +46,12 @@ extension WeatherReport {
 }
 
 enum WeatherClient {
+    static let attribution = "Weather data by Open-Meteo.com"
+    static let attributionURL = URL(string: "https://open-meteo.com/")!
+
+    /// Ephemeral: nothing (including the coordinates in the URL) is cached to disk.
+    private static let session = URLSession(configuration: .ephemeral)
+
     static var fahrenheit: Bool { Locale.autoupdatingCurrent.measurementSystem == .us }
 
     static func fetch(lat: Double, lon: Double) async throws -> WeatherReport {
@@ -64,7 +71,7 @@ enum WeatherClient {
         ]
         var req = URLRequest(url: c.url!, timeoutInterval: 15)
         req.setValue("Orloj", forHTTPHeaderField: "User-Agent")
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await session.data(for: req)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let r = try JSONDecoder().decode(Raw.self, from: data)
 
